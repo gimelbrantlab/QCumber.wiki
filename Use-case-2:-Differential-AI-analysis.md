@@ -1,1 +1,3 @@
+> The markdown for this use case is available via [this link](https://github.com/gimelbrantlab/QCumber/wiki/markdowns/QCumber_Manual_UseCase2_DifferentialAI.Rmd).
+
 ... Differential AI analysis ...
