@@ -10,5 +10,5 @@ devtools::install_github("gimelbrantlab/QCumber")
 
 ## Usage
 
-Please see worked example in this wiki.
+Please see worked examples in this wiki.
 You may also use `?function` notation for _help_. 
