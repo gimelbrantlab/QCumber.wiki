@@ -91,11 +91,16 @@ gg_AI <- ggplot(na.omit(aiTable),
 gg_AI
 ```
 
-## QCC calculation
+## One sample analysis
+
+Let's calculate AI confidence intervals for each gene in of two Abelson clones separatelly. 
+We will construct 95%-CIs around AIs and get the resulting classification finding the genes demonstrating statistical difference with 50:50.
+
+First, we need to get QCC for the experiments:
+
+### QCC calculation
 
 We will set exponential base for coverage binning `EPS=1.3` to make the computational process faster (but it is recommended to use values much cloder to 1, for example, 1.05, in actual analysis, for the purpose of accuracy).
-
-If we would have completely ok data, we would just run this code:
 
 ```{r}
 QCCs <- lapply(1:length(designMatrix$techReps), function(i){
@@ -116,10 +121,74 @@ Now we may add computed QCC (mean of QCCs for each experiment, in case of >2 rep
 ```{r}
 designMatrix <- BuildDesign(experimentNames = experimentNames, techReps = techReps, 
                             corrConst = sapply(QCCs, function(cc){mean(cc)}))
-
 designMatrix
 ```
 
+### CI(AI) calculation
+
+We define a gene as demonstrating allelic imbalance if the null hypothesis of being 50:50 was rejected using QCC-corrected binomial test.
+Having precomputed QCC for each of the experiments, we may calculate tables with AI confidence intervals (95%, corrected on multiple testing) and test statistics using the function below:
+
+```{r}
+AICI_tables <- lapply(1:length(designMatrix$techReps), function(i){
+  PerformBinTestAIAnalysisForConditionNPoint_knownCC(inDF = geneCountTab, vectReps = designMatrix$replicateNums[i], 
+                                                     vectRepsCombsCC = designMatrix$corrConst[i], thr = 10)
+})
+head(AICI_tables[[1]], n = 10)
+head(AICI_tables[[2]], n = 10)
+```
+
+> Alternativelly, we may perform both steps (QCC calculation and CI(AI) table creation) using function `PerformBinTestAIAnalysisForConditionNPoint`.
+
+Now we may compare test results before and after QCC correction. For Abelson clone 1 data:
+
+```{r, fig.height=4, fig.width=8}
+cowplot::plot_grid(
+  ggplot(na.omit(AICI_tables[[1]]), aes(sumCOV, AI, col=BT, alpha=BT)) +
+    geom_point(size=0.5) +
+    scale_color_manual(values=c("grey","red")) +
+    scale_alpha_manual(values=c(0.1, 1)) +
+    theme_bw() +
+    scale_x_log10() +
+    xlab("Total allelic count") + 
+    ggtitle("Before correction", subtitle = "biased genes") +
+    theme(legend.position = "none", plot.title = element_text(hjust = 0.5), plot.subtitle = element_text(hjust = 0.5, colour = 'red')),
+  ggplot(na.omit(AICI_tables[[1]]), aes(sumCOV, AI, col=BT_CC, alpha=BT)) +
+    geom_point(size=0.5) +
+    scale_color_manual(values=c("grey","red")) +
+    scale_alpha_manual(values=c(0.1, 1)) +
+    theme_bw() +
+    scale_x_log10() +
+    xlab("Total allelic count") + 
+    ggtitle("QCC corrected test", subtitle = "biased genes") +
+    theme(legend.position = "none", plot.title = element_text(hjust = 0.5), plot.subtitle = element_text(hjust = 0.5, colour = 'red'))
+)
+```
+
+For Abelson clone 2 data:
+
+```{r, fig.height=4, fig.width=8}
+cowplot::plot_grid(
+  ggplot(na.omit(AICI_tables[[2]]), aes(sumCOV, AI, col=BT, alpha=BT)) +
+    geom_point(size=0.5) +
+    scale_color_manual(values=c("grey","red")) +
+    scale_alpha_manual(values=c(0.1, 1)) +
+    theme_bw() +
+    scale_x_log10() +
+    xlab("Total allelic count") + 
+    ggtitle("Before correction", subtitle = "biased genes") +
+    theme(legend.position = "none", plot.title = element_text(hjust = 0.5), plot.subtitle = element_text(hjust = 0.5, colour = 'red')),
+  ggplot(na.omit(AICI_tables[[2]]), aes(sumCOV, AI, col=BT_CC, alpha=BT)) +
+    geom_point(size=0.5) +
+    scale_color_manual(values=c("grey","red")) +
+    scale_alpha_manual(values=c(0.1, 1)) +
+    theme_bw() +
+    scale_x_log10() +
+    xlab("Total allelic count") + 
+    ggtitle("QCC corrected test", subtitle = "biased genes") +
+    theme(legend.position = "none", plot.title = element_text(hjust = 0.5), plot.subtitle = element_text(hjust = 0.5, colour = 'red'))
+)
+```
 
 
 
