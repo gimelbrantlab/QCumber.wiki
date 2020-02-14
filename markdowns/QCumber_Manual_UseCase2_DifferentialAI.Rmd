@@ -8,9 +8,59 @@ library("QCumber")
 library("tidyverse")
 ```
 
+## Data
+
+To demonstrate how the pipeline works, we are going to use sampled data from Abelson clones #1 and #2 RNA-seq experiments.
+
+Please download the counts tables to your local machine, run from the termnal the code below or download directly following the link.
+
+```{bash}
+wget https://github.com/gimelbrantlab/QCumber/wiki/data/Abl1_5M_chr_subset_processed_gene.v3.1.txt
+wget https://github.com/gimelbrantlab/QCumber/wiki/data/Abl2_5M_chr_subset_processed_gene.v3.1.txt
+```
+
+
+### Experiment design
+
+For each of the sample we have 2 replicates:
+
+| #       | clone                         | number of repicates |
+|---------|-------------------------------|---------------------|
+| 1       | Abl #1                        | 2                   |
+| 2       | Abl #2                        | 2                   |
+
+The first step is to create design matrix describing the experiment:
 
 ```{r}
-PerformBinTestAIAnalysisForTwoConditions(gt, vect1CondReps = c(1,3), vect2CondReps = c(5, 7), thr=10, thrUP = 2000)
+experimentNames <- c("Abl1 clone", "Abl2 clone")
+techReps <- c(2, 2)
+designMatrix <- BuildDesign(experimentNames = experimentNames, techReps = techReps)
+
+designMatrix
+```
+
+### Load the data
+
+```{r}
+# (!) Insert here the real path to the directory with loaded allelic counts tables: 
+D <- "/"
+
+D <- "/home/asya/Dropbox (Partners HealthCare)/code/QCumber.wiki/data/"
+```
+
+Use **GetGatkPipelineTabs** function to load the two given allelic counts tables into _geneCountTab_, dataframe with counts for all genes, for all replicates and conditions in the current analysis. 
+
+```{r}
+inTables <- paste0(D, c("Abl1_5M_chr_subset_processed_gene.v3.1.txt", "Abl2_5M_chr_subset_processed_gene.v3.1.txt"))
+geneCountTab <- GetGatkPipelineTabs(inFiles = inTables, nReps = designMatrix$techReps, contigs = 1:19)
+
+head(geneCountTab, n = 10)
+```
+
+## Differential AI analysis
+
+```{r}
+diffAI <- PerformBinTestAIAnalysisForTwoConditions(gt, vect1CondReps = c(1,3), vect2CondReps = c(5, 7), thr=10, thrUP = 2000)
 ```
 
 

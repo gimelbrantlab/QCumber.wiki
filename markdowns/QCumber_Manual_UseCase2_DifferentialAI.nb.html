@@ -1757,16 +1757,93 @@ library(&quot;tidyverse&quot;)</code></pre>
 <!-- rnb-source-end -->
 <!-- rnb-chunk-end -->
 <!-- rnb-text-begin -->
+<div id="data" class="section level2">
+<h2>Data</h2>
+<p>To demonstrate how the pipeline works, we are going to use sampled data from Abelson clones #1 and #2 RNA-seq experiments.</p>
+<p>Please download the counts tables to your local machine, run from the termnal the code below or download directly following the link.</p>
 <!-- rnb-text-end -->
 <!-- rnb-chunk-begin -->
-<!-- rnb-source-begin eyJkYXRhIjoiYGBgclxuUGVyZm9ybUJpblRlc3RBSUFuYWx5c2lzRm9yVHdvQ29uZGl0aW9ucyhndCwgdmVjdDFDb25kUmVwcyA9IGMoMSwzKSwgdmVjdDJDb25kUmVwcyA9IGMoNSwgNyksIHRocj0xMCwgdGhyVVAgPSAyMDAwKVxuYGBgIn0= -->
-<pre class="r"><code>PerformBinTestAIAnalysisForTwoConditions(gt, vect1CondReps = c(1,3), vect2CondReps = c(5, 7), thr=10, thrUP = 2000)</code></pre>
+<!-- rnb-source-begin eyJkYXRhIjoiYGBgYmFzaFxud2dldCBodHRwczovL2dpdGh1Yi5jb20vZ2ltZWxicmFudGxhYi9RQ3VtYmVyL3dpa2kvZGF0YS9BYmwxXzVNX2Nocl9zdWJzZXRfcHJvY2Vzc2VkX2dlbmUudjMuMS50eHRcbndnZXQgaHR0cHM6Ly9naXRodWIuY29tL2dpbWVsYnJhbnRsYWIvUUN1bWJlci93aWtpL2RhdGEvQWJsMl81TV9jaHJfc3Vic2V0X3Byb2Nlc3NlZF9nZW5lLnYzLjEudHh0XG5gYGAifQ== -->
+<pre class="bash"><code>wget https://github.com/gimelbrantlab/QCumber/wiki/data/Abl1_5M_chr_subset_processed_gene.v3.1.txt
+wget https://github.com/gimelbrantlab/QCumber/wiki/data/Abl2_5M_chr_subset_processed_gene.v3.1.txt</code></pre>
+<!-- rnb-source-end -->
+<!-- rnb-chunk-end -->
+<!-- rnb-text-begin -->
+<div id="experiment-design" class="section level3">
+<h3>Experiment design</h3>
+<p>For each of the sample we have 2 replicates:</p>
+<table>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>clone</th>
+<th>number of repicates</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>Abl #1</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>Abl #2</td>
+<td>2</td>
+</tr>
+</tbody>
+</table>
+<p>The first step is to create design matrix describing the experiment:</p>
+<!-- rnb-text-end -->
+<!-- rnb-chunk-begin -->
+<!-- rnb-source-begin eyJkYXRhIjoiYGBgclxuZXhwZXJpbWVudE5hbWVzIDwtIGMoXCJBYmwxIGNsb25lXCIsIFwiQWJsMiBjbG9uZVwiKVxudGVjaFJlcHMgPC0gYygyLCAyKVxuZGVzaWduTWF0cml4IDwtIEJ1aWxkRGVzaWduKGV4cGVyaW1lbnROYW1lcyA9IGV4cGVyaW1lbnROYW1lcywgdGVjaFJlcHMgPSB0ZWNoUmVwcylcblxuZGVzaWduTWF0cml4XG5gYGAifQ== -->
+<pre class="r"><code>experimentNames &lt;- c(&quot;Abl1 clone&quot;, &quot;Abl2 clone&quot;)
+techReps &lt;- c(2, 2)
+designMatrix &lt;- BuildDesign(experimentNames = experimentNames, techReps = techReps)
+
+designMatrix</code></pre>
+<!-- rnb-source-end -->
+<!-- rnb-chunk-end -->
+<!-- rnb-text-begin -->
+</div>
+<div id="load-the-data" class="section level3">
+<h3>Load the data</h3>
+<!-- rnb-text-end -->
+<!-- rnb-chunk-begin -->
+<!-- rnb-source-begin eyJkYXRhIjoiYGBgclxuIyAoISkgSW5zZXJ0IGhlcmUgdGhlIHJlYWwgcGF0aCB0byB0aGUgZGlyZWN0b3J5IHdpdGggbG9hZGVkIGFsbGVsaWMgY291bnRzIHRhYmxlczogXG5EIDwtIFwiL1wiXG5cbkQgPC0gXCIvaG9tZS9hc3lhL0Ryb3Bib3ggKFBhcnRuZXJzIEhlYWx0aENhcmUpL2NvZGUvUUN1bWJlci53aWtpL2RhdGEvXCJcbmBgYCJ9 -->
+<pre class="r"><code># (!) Insert here the real path to the directory with loaded allelic counts tables: 
+D &lt;- &quot;/&quot;
+
+D &lt;- &quot;/home/asya/Dropbox (Partners HealthCare)/code/QCumber.wiki/data/&quot;</code></pre>
+<!-- rnb-source-end -->
+<!-- rnb-chunk-end -->
+<!-- rnb-text-begin -->
+<p>Use <strong>GetGatkPipelineTabs</strong> function to load the two given allelic counts tables into <em>geneCountTab</em>, dataframe with counts for all genes, for all replicates and conditions in the current analysis.</p>
+<!-- rnb-text-end -->
+<!-- rnb-chunk-begin -->
+<!-- rnb-source-begin eyJkYXRhIjoiYGBgclxuaW5UYWJsZXMgPC0gcGFzdGUwKEQsIGMoXCJBYmwxXzVNX2Nocl9zdWJzZXRfcHJvY2Vzc2VkX2dlbmUudjMuMS50eHRcIiwgXCJBYmwyXzVNX2Nocl9zdWJzZXRfcHJvY2Vzc2VkX2dlbmUudjMuMS50eHRcIikpXG5nZW5lQ291bnRUYWIgPC0gR2V0R2F0a1BpcGVsaW5lVGFicyhpbkZpbGVzID0gaW5UYWJsZXMsIG5SZXBzID0gZGVzaWduTWF0cml4JHRlY2hSZXBzLCBjb250aWdzID0gMToxOSlcblxuaGVhZChnZW5lQ291bnRUYWIsIG4gPSAxMClcbmBgYCJ9 -->
+<pre class="r"><code>inTables &lt;- paste0(D, c(&quot;Abl1_5M_chr_subset_processed_gene.v3.1.txt&quot;, &quot;Abl2_5M_chr_subset_processed_gene.v3.1.txt&quot;))
+geneCountTab &lt;- GetGatkPipelineTabs(inFiles = inTables, nReps = designMatrix$techReps, contigs = 1:19)
+
+head(geneCountTab, n = 10)</code></pre>
+<!-- rnb-source-end -->
+<!-- rnb-chunk-end -->
+<!-- rnb-text-begin -->
+</div>
+</div>
+<div id="differential-ai-analysis" class="section level2">
+<h2>Differential AI analysis</h2>
+<!-- rnb-text-end -->
+<!-- rnb-chunk-begin -->
+<!-- rnb-source-begin eyJkYXRhIjoiYGBgclxuZGlmZkFJIDwtIFBlcmZvcm1CaW5UZXN0QUlBbmFseXNpc0ZvclR3b0NvbmRpdGlvbnMoZ3QsIHZlY3QxQ29uZFJlcHMgPSBjKDEsMyksIHZlY3QyQ29uZFJlcHMgPSBjKDUsIDcpLCB0aHI9MTAsIHRoclVQID0gMjAwMClcbmBgYCJ9 -->
+<pre class="r"><code>diffAI &lt;- PerformBinTestAIAnalysisForTwoConditions(gt, vect1CondReps = c(1,3), vect2CondReps = c(5, 7), thr=10, thrUP = 2000)</code></pre>
 <!-- rnb-source-end -->
 <!-- rnb-chunk-end -->
 <!-- rnb-text-begin -->
 <!-- rnb-text-end -->
+</div>
 
-<div id="rmd-source-code">LS0tCnRpdGxlOiAiUUN1bWJlciwgVXNlIGNhc2UgMjogRGlmZmVyZW50aWFsIEFJIEFuYWx5c2lzIgpvdXRwdXQ6IGh0bWxfbm90ZWJvb2sKLS0tCgpgYGB7cn0KbGlicmFyeSgiUUN1bWJlciIpCmxpYnJhcnkoInRpZHl2ZXJzZSIpCmBgYAoKCmBgYHtyfQpQZXJmb3JtQmluVGVzdEFJQW5hbHlzaXNGb3JUd29Db25kaXRpb25zKGd0LCB2ZWN0MUNvbmRSZXBzID0gYygxLDMpLCB2ZWN0MkNvbmRSZXBzID0gYyg1LCA3KSwgdGhyPTEwLCB0aHJVUCA9IDIwMDApCmBgYAoKCg==</div>
+<div id="rmd-source-code">LS0tCnRpdGxlOiAiUUN1bWJlciwgVXNlIGNhc2UgMjogRGlmZmVyZW50aWFsIEFJIEFuYWx5c2lzIgpvdXRwdXQ6IGh0bWxfbm90ZWJvb2sKLS0tCgpgYGB7cn0KbGlicmFyeSgiUUN1bWJlciIpCmxpYnJhcnkoInRpZHl2ZXJzZSIpCmBgYAoKIyMgRGF0YQoKVG8gZGVtb25zdHJhdGUgaG93IHRoZSBwaXBlbGluZSB3b3Jrcywgd2UgYXJlIGdvaW5nIHRvIHVzZSBzYW1wbGVkIGRhdGEgZnJvbSBBYmVsc29uIGNsb25lcyAjMSBhbmQgIzIgUk5BLXNlcSBleHBlcmltZW50cy4KClBsZWFzZSBkb3dubG9hZCB0aGUgY291bnRzIHRhYmxlcyB0byB5b3VyIGxvY2FsIG1hY2hpbmUsIHJ1biBmcm9tIHRoZSB0ZXJtbmFsIHRoZSBjb2RlIGJlbG93IG9yIGRvd25sb2FkIGRpcmVjdGx5IGZvbGxvd2luZyB0aGUgbGluay4KCmBgYHtiYXNofQp3Z2V0IGh0dHBzOi8vZ2l0aHViLmNvbS9naW1lbGJyYW50bGFiL1FDdW1iZXIvd2lraS9kYXRhL0FibDFfNU1fY2hyX3N1YnNldF9wcm9jZXNzZWRfZ2VuZS52My4xLnR4dAp3Z2V0IGh0dHBzOi8vZ2l0aHViLmNvbS9naW1lbGJyYW50bGFiL1FDdW1iZXIvd2lraS9kYXRhL0FibDJfNU1fY2hyX3N1YnNldF9wcm9jZXNzZWRfZ2VuZS52My4xLnR4dApgYGAKCgojIyMgRXhwZXJpbWVudCBkZXNpZ24KCkZvciBlYWNoIG9mIHRoZSBzYW1wbGUgd2UgaGF2ZSAyIHJlcGxpY2F0ZXM6Cgp8ICMgICAgICAgfCBjbG9uZSAgICAgICAgICAgICAgICAgICAgICAgICB8IG51bWJlciBvZiByZXBpY2F0ZXMgfAp8LS0tLS0tLS0tfC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS18LS0tLS0tLS0tLS0tLS0tLS0tLS0tfAp8IDEgICAgICAgfCBBYmwgIzEgICAgICAgICAgICAgICAgICAgICAgICB8IDIgICAgICAgICAgICAgICAgICAgfAp8IDIgICAgICAgfCBBYmwgIzIgICAgICAgICAgICAgICAgICAgICAgICB8IDIgICAgICAgICAgICAgICAgICAgfAoKVGhlIGZpcnN0IHN0ZXAgaXMgdG8gY3JlYXRlIGRlc2lnbiBtYXRyaXggZGVzY3JpYmluZyB0aGUgZXhwZXJpbWVudDoKCmBgYHtyfQpleHBlcmltZW50TmFtZXMgPC0gYygiQWJsMSBjbG9uZSIsICJBYmwyIGNsb25lIikKdGVjaFJlcHMgPC0gYygyLCAyKQpkZXNpZ25NYXRyaXggPC0gQnVpbGREZXNpZ24oZXhwZXJpbWVudE5hbWVzID0gZXhwZXJpbWVudE5hbWVzLCB0ZWNoUmVwcyA9IHRlY2hSZXBzKQoKZGVzaWduTWF0cml4CmBgYAoKIyMjIExvYWQgdGhlIGRhdGEKCmBgYHtyfQojICghKSBJbnNlcnQgaGVyZSB0aGUgcmVhbCBwYXRoIHRvIHRoZSBkaXJlY3Rvcnkgd2l0aCBsb2FkZWQgYWxsZWxpYyBjb3VudHMgdGFibGVzOiAKRCA8LSAiLyIKCkQgPC0gIi9ob21lL2FzeWEvRHJvcGJveCAoUGFydG5lcnMgSGVhbHRoQ2FyZSkvY29kZS9RQ3VtYmVyLndpa2kvZGF0YS8iCmBgYAoKVXNlICoqR2V0R2F0a1BpcGVsaW5lVGFicyoqIGZ1bmN0aW9uIHRvIGxvYWQgdGhlIHR3byBnaXZlbiBhbGxlbGljIGNvdW50cyB0YWJsZXMgaW50byBfZ2VuZUNvdW50VGFiXywgZGF0YWZyYW1lIHdpdGggY291bnRzIGZvciBhbGwgZ2VuZXMsIGZvciBhbGwgcmVwbGljYXRlcyBhbmQgY29uZGl0aW9ucyBpbiB0aGUgY3VycmVudCBhbmFseXNpcy4gCgpgYGB7cn0KaW5UYWJsZXMgPC0gcGFzdGUwKEQsIGMoIkFibDFfNU1fY2hyX3N1YnNldF9wcm9jZXNzZWRfZ2VuZS52My4xLnR4dCIsICJBYmwyXzVNX2Nocl9zdWJzZXRfcHJvY2Vzc2VkX2dlbmUudjMuMS50eHQiKSkKZ2VuZUNvdW50VGFiIDwtIEdldEdhdGtQaXBlbGluZVRhYnMoaW5GaWxlcyA9IGluVGFibGVzLCBuUmVwcyA9IGRlc2lnbk1hdHJpeCR0ZWNoUmVwcywgY29udGlncyA9IDE6MTkpCgpoZWFkKGdlbmVDb3VudFRhYiwgbiA9IDEwKQpgYGAKCiMjIERpZmZlcmVudGlhbCBBSSBhbmFseXNpcwoKYGBge3J9CmRpZmZBSSA8LSBQZXJmb3JtQmluVGVzdEFJQW5hbHlzaXNGb3JUd29Db25kaXRpb25zKGd0LCB2ZWN0MUNvbmRSZXBzID0gYygxLDMpLCB2ZWN0MkNvbmRSZXBzID0gYyg1LCA3KSwgdGhyPTEwLCB0aHJVUCA9IDIwMDApCmBgYAoKCg==</div>
 
 
 

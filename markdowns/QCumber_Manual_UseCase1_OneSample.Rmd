@@ -152,7 +152,9 @@ cowplot::plot_grid(
     scale_x_log10() +
     xlab("Total allelic count") + 
     ggtitle("Before correction", subtitle = "biased genes") +
-    theme(legend.position = "none", plot.title = element_text(hjust = 0.5), plot.subtitle = element_text(hjust = 0.5, colour = 'red')),
+    theme(legend.position = "none", 
+          plot.title = element_text(hjust = 0.5), 
+          plot.subtitle = element_text(hjust = 0.5, colour = 'red')),
   ggplot(na.omit(AICI_tables[[1]]), aes(sumCOV, AI, col=BT_CC, alpha=BT)) +
     geom_point(size=0.5) +
     scale_color_manual(values=c("grey","red")) +
@@ -161,7 +163,9 @@ cowplot::plot_grid(
     scale_x_log10() +
     xlab("Total allelic count") + 
     ggtitle("QCC corrected test", subtitle = "biased genes") +
-    theme(legend.position = "none", plot.title = element_text(hjust = 0.5), plot.subtitle = element_text(hjust = 0.5, colour = 'red'))
+    theme(legend.position = "none", 
+          plot.title = element_text(hjust = 0.5), 
+          plot.subtitle = element_text(hjust = 0.5, colour = 'red'))
 )
 ```
 
