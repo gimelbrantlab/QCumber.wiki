@@ -3,9 +3,135 @@ title: "QCumber, Use case 1: One biological sample"
 output: html_notebook
 ---
 
+We start by loading QCumber library:
+
 ```{r}
 library("QCumber")
+library("tidyverse")
+
+# #If you have no installed package yet, please install it from github:
+# devtools::install_github("gimelbrantlab/QCumber")
 ```
+
+## Data
+
+To demonstrate how the pipeline works, we are going to use sampled data from Abelson clones #1 and #2 RNA-seq experiments.
+
+Please download the counts tables to your local machine, run from the termnal the code below or download directly following the link.
+
+```{bash}
+wget https://github.com/gimelbrantlab/QCumber/wiki/data/Abl1_5M_chr_subset_processed_gene.v3.1.txt
+wget https://github.com/gimelbrantlab/QCumber/wiki/data/Abl2_5M_chr_subset_processed_gene.v3.1.txt
+```
+
+
+### Experiment design
+
+For each of the sample we have 2 replicates:
+
+| #       | clone                         | number of repicates |
+|---------|-------------------------------|---------------------|
+| 1       | Abl #1                        | 2                   |
+| 2       | Abl #2                        | 2                   |
+
+The first step is to create design matrix describing the experiment:
+
+```{r}
+experimentNames <- c("Abl1 clone", "Abl2 clone")
+techReps <- c(2, 2)
+designMatrix <- BuildDesign(experimentNames = experimentNames, techReps = techReps)
+
+designMatrix
+```
+
+### Load the data
+
+```{r}
+# (!) Insert here the real path to the directory with loaded allelic counts tables: 
+D <- "/"
+
+D <- "/home/asya/Dropbox (Partners HealthCare)/code/QCumber.wiki/data/"
+```
+
+Use **GetGatkPipelineTabs** function to load the two given allelic counts tables into _geneCountTab_, dataframe with counts for all genes, for all replicates and conditions in the current analysis. 
+
+```{r}
+inTables <- paste0(D, c("Abl1_5M_chr_subset_processed_gene.v3.1.txt", "Abl2_5M_chr_subset_processed_gene.v3.1.txt"))
+geneCountTab <- GetGatkPipelineTabs(inFiles = inTables, nReps = designMatrix$techReps, contigs = 1:19)
+
+head(geneCountTab, n = 10)
+```
+
+## Glance over the data
+
+Let's glance over the data first. 
+
+We can calculate mean alellic coverages and allelic imbalances for all genes for all experimental conditions pooling technical replicates. For gene coverage we will use a considerable threshold 10:
+
+```{r}
+aiTable = Reduce(function(x,y){merge(x, y, by="ID")},
+  lapply(1:length(designMatrix$techReps), function(i){
+    CountsToAI(df = geneCountTab, reps = unlist(designMatrix$replicateNums[i]), thr=10)
+  })
+)
+colnames(aiTable) <- c("ID", designMatrix$experimentNames)
+
+head(na.omit(aiTable), n = 10)
+```
+
+Let's visualize AI correlations:
+
+```{r, fig.height=4, fig.width=4}
+gg_AI <- ggplot(na.omit(aiTable), 
+                aes_string(x = as.name(designMatrix$experimentNames[1]), 
+                           y = as.name(designMatrix$experimentNames[2]))) +
+           geom_point(size=0.5) +
+           theme_bw() +
+           coord_fixed() 
+gg_AI
+```
+
+## QCC calculation
+
+We will set exponential base for coverage binning `EPS=1.3` to make the computational process faster (but it is recommended to use values much cloder to 1, for example, 1.05, in actual analysis, for the purpose of accuracy).
+
+If we would have completely ok data, we would just run this code:
+
+```{r}
+QCCs <- lapply(1:length(designMatrix$techReps), function(i){
+   resCC <- ComputeCorrConstantsForAllPairsReps(inDF = geneCountTab,
+                                                vectReps = unlist(designMatrix$replicateNums[i]),
+                                                EPS = 1.3, thr = 10)
+   sapply(resCC, function(x){x$fittedCC})
+ })
+
+QCCs
+```
+
+
+> You may use precomputed QCC to skip this step: `QCCs = list(1.64, 1.87)`.
+
+Now we may add computed QCC (mean of QCCs for each experiment, in case of >2 replicates) to design matrix:
+
+```{r}
+designMatrix <- BuildDesign(experimentNames = experimentNames, techReps = techReps, 
+                            corrConst = sapply(QCCs, function(cc){mean(cc)}))
+
+designMatrix
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

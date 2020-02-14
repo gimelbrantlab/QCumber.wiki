@@ -5,8 +5,12 @@ output: html_notebook
 
 ```{r}
 library("QCumber")
+library("tidyverse")
 ```
 
 
+```{r}
+PerformBinTestAIAnalysisForTwoConditions(gt, vect1CondReps = c(1,3), vect2CondReps = c(5, 7), thr=10, thrUP = 2000)
+```
 
 
