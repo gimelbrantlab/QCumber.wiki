@@ -9,7 +9,7 @@ For quick start, see walk-throughs:
 * allelic imbalance calculation for [one sample](https://github.com/gimelbrantlab/QCumber/wiki/Use-case-1:-One-biological-sample); 
 * differential allelic imbalance for [two samples](https://github.com/gimelbrantlab/QCumber/wiki/Use-case-2:-Differential-AI-analysis).
 
-For detailed information see [Documentatio](https://github.com/gimelbrantlab/QCumber/wiki/Documentation). For context help in R session, you can use `?function` notation. 
+For detailed information see [Documentation](https://github.com/gimelbrantlab/QCumber/wiki/Documentation). For context help in R session, you can use `?function` notation. 
 
 Detailed description of statistical analysis implemented in **QCumber** can be found in: 
 Mendelevich A.\*, Vinogradova S.\*, Gupta S., Mironov A., Sunyaev S., Gimelbrant A.  _"Unexpected variability of allelic imbalance estimates from RNA sequencing"_. bioRxiv link
