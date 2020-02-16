@@ -50,8 +50,8 @@ Load tables of allelic counts into a dataframe.
 ```{r}
 # (!) If you've used the cell above to download the example data files, they are in the working directory. Change as needed for your data.  
 D <- getwd()
-CTRL="UNTREATED_processed_gene.v3.1.txt"
-TRTM="TREATED_processed_gene.v3.1.txt"
+CTRL <- "UNTREATED_processed_gene.v3.1.txt"
+TRTM <- "TREATED_processed_gene.v3.1.txt"
 
 inTables <- file.path(D, c(CTRL,TRTM))
 geneCountTab <- GetGatkPipelineTabs(inFiles = inTables, nReps = designMatrix$techReps, contigs = 1:19)
@@ -144,17 +144,17 @@ head(AICI_tables[[1]], n = 5) # first rows
 
 Columns:
 
-*sumCOV*, *matCOV* : total allelic counts and "maternal" counts (for first allele)
+**sumCOV**, **matCOV** : total allelic counts and "maternal" counts (for first allele)
 
-*AI* : point AI estimate (AI=matCOV/sumCOV)
+**AI** : point AI estimate (AI=matCOV/sumCOV)
 
-*BT_CIleft*, *BT_CIright* : 95% CI boundaries for binomial test (Bonferroni-corrected)
+**BT_CIleft**, **BT_CIright** : 95% CI boundaries for binomial test (Bonferroni-corrected)
 
-*BT_CIleft_CC*, *BT_CIright_CC* : 95% CI boundaries for QCC-corrected proportional test 
+**BT_CIleft_CC**, **BT_CIright_CC** : 95% CI boundaries for QCC-corrected proportional test 
 
-*BT_pval* and *BT* : test decision for binomial test
+**BT_pval** and **BT** : test decision for binomial test
 
-*BT_pval_CC* and *BT_CC* : test decision for QCC-corrected test
+**BT_pval_CC** and **BT_CC** : test decision for QCC-corrected test
 
 
 _NA_ mask is applied if the gene didn't pass the threshold and thus measurements are not trusted.

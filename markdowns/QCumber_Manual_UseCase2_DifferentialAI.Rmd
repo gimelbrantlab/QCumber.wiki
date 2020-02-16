@@ -50,8 +50,8 @@ Load tables of allelic counts into a dataframe.
 ```{r}
 # (!) If you've used the cell above to download the example data files, they are in the working directory. Change as needed for your data.  
 D <- getwd()
-CTRL="UNTREATED_processed_gene.v3.1.txt"
-TRTM="TREATED_processed_gene.v3.1.txt"
+CTRL <- "UNTREATED_processed_gene.v3.1.txt"
+TRTM <- "TREATED_processed_gene.v3.1.txt"
 
 inTables <- file.path(D, c(CTRL,TRTM))
 geneCountTab <- GetGatkPipelineTabs(inFiles = inTables, nReps = designMatrix$techReps, contigs = 1:19)
