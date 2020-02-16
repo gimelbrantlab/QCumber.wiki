@@ -95,6 +95,7 @@ gg_AI <- ggplot(na.omit(aicovTable),
            coord_fixed() 
 gg_AI
 ```
+![pic1](https://github.com/gimelbrantlab/QCumber/wiki/img/ucase1_ai.png)
 
 
 We then calculate AI confidence intervals for each gene in our samples. We construct 95%-CIs around AIs and get the resulting classification finding the genes demonstrating statistical difference with 50:50.
@@ -197,6 +198,7 @@ gg_test <- lapply(1:length(designMatrix$experimentNames), function(i){
 
 gg_test[[1]]
 ```
+![pic2](https://github.com/gimelbrantlab/QCumber/wiki/img/ucase1_btqcc.png)
 
 ***
 
