@@ -1,3 +1,5 @@
+> The markdown for this use case is available via [this link](https://github.com/gimelbrantlab/QCumber/wiki/markdowns/QCumber_Manual_UseCase1_OneSample.Rmd).
+
 Prepare the environment...
 
 ``` r
