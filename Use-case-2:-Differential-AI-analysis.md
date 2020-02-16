@@ -84,7 +84,7 @@ gg_AI <- ggplot(na.omit(aiTable),
            coord_fixed() 
 gg_AI
 ```
-
+![pic1](https://github.com/gimelbrantlab/QCumber/wiki/img/ucase2_ai.png)
 
 
 Calculate QCC-corrected confidence intervals (CI) for AI values for all genes. 
@@ -157,3 +157,4 @@ ggplot(na.omit(diffAI$Output), aes(AI_1, AI_2)) +
         legend.position="right") +
   coord_fixed()
 ```
+![pic2](https://github.com/gimelbrantlab/QCumber/wiki/img/ucase2_diff.png)
