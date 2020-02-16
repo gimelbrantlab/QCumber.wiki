@@ -1,107 +1,146 @@
 > The markdown for this use case is available via [this link](https://github.com/gimelbrantlab/QCumber/wiki/markdowns/QCumber_Manual_UseCase2_DifferentialAI.Rmd).
 
-Before we start, please, install QCumber:
-```{r}
-devtools::install_github("gimelbrantlab/QCumber")
+Prepare the environment...
+
+``` r 
+library("QCumber")
+library("tidyverse")
+
+# To install QCumber:
+# devtools::install_github("gimelbrantlab/QCumber")
 ```
 
-Also download tables needed for this worked example:
+...including data files with allelic counts
 
-```{bash}
-wget https://github.com/gimelbrantlab/QCumber/wiki/data/Abl1_5M_processed_gene.v3.1.txt
-wget https://github.com/gimelbrantlab/QCumber/wiki/data/Abl2_5M_processed_gene.v3.1.txt
+``` bash 
+for FILE in UNTREATED_processed_gene.v3.1.txt TREATED_processed_gene.v3.1.txt
+do
+  wget -nc https://github.com/gimelbrantlab/QCumber/wiki/data/$FILE
+done
 ```
 
 ***
 
-```{r}
-library("QCumber")
-library("tidyverse")
-```
-
 ## Data
 
-To demonstrate how the pipeline works, we are going to use sampled data from drug treatment experiment.
+For the walk-through, we are using a small example dataset, comparing AI in mouse lymphocytes before and after treatment with DNMT inhibitor [from Gupta et al]. Lymphocytes are from a female mouse with high SNP density, an F1 cross between B6 and Cast strains. We analyze just a few chromosomes. Note that full-scale data would take longer to process, depending on the size.
 
 ### Experiment design
 
-The first step is to create design matrix describing the experiment, it would be convenient to use it.
+We have 2 samples, control cells and cells treated with 10µM 5-aza-dC.
 
-In our example we have 2 samples, control data and treated with 10$\mu$M 5-aza-dC (we call them further untreated and 5-aza-dC treated respectivelly).
+| #       | experiment          | number of repicates |
+|---------|---------------------|---------------------|
+| 1       | Control             | 2                   |
+| 2       | Treated             | 2                   |
+ 
+Design matrix describes the experiment, enabling convenient access to input parameters for _QCumber_ functions.
 
-
-| #       | experiment                    | number of repicates |
-|---------|-------------------------------|---------------------|
-| 1       | DMSO                          | 2                   |
-| 2       | Treatment 5-aza-dC (10$\mu$M) | 2                   |
-
-
-```{r}
-experimentNames <- c("Untreated", "5-aza-dC treated")
+``` r
+experimentNames <- c("Control", "Treated")
 techReps <- c(2, 2)
 designMatrix <- BuildDesign(experimentNames = experimentNames, techReps = techReps)
-
-designMatrix
 ```
 
 ### Load the data
 
-Use **GetGatkPipelineTabs** function to load the two given allelic counts tables into _geneCountTab_, dataframe with counts for all genes, for all replicates and conditions in the current analysis. 
+Load tables of allelic counts into a dataframe. 
 
-We're going to work with autosomal genes, and in our tables chromosomes are decoded "1","2",...,"X", thus we filter for `1:19` (mice autosomes). 
+``` r
+# (!) If you've used the cell above to download the example data files, they are in the working directory. Change as needed for your data.  
+D <- getwd()
+CTRL <- "UNTREATED_processed_gene.v3.1.txt"
+TRTM <- "TREATED_processed_gene.v3.1.txt"
 
-> If we would have, for example, notation "chr1","chr2",...,"chrX", we should've filter accordingly for the present names, `paste0('chr',1:19)`.
-
-```{r}
-# (!) Insert here the real path to the directory with loaded allelic counts tables: 
-# D <- "/"
-
-inTables <- paste0(D, c("UNTREATED_processed_gene.v3.1.txt", "TREATED_processed_gene.v3.1.txt"))
+inTables <- file.path(D, c(CTRL,TRTM))
 geneCountTab <- GetGatkPipelineTabs(inFiles = inTables, nReps = designMatrix$techReps, contigs = 1:19)
-
-head(geneCountTab, n = 10) # first rows
+# (!) Note that we have filtered for mouse autosomes (contigs = 1:19)
 ```
 
-## Differential AI analysis
+***
 
-We define a gene as demonstrating differential allelic imbalance in two conditions if the null hypothesis of being the same was rejected using QCC-corrected binomial test.
+# Differential AI analysis
 
-Perform differential analysis comparing AI estimates in two conditions (95%, corrected on multiple testing) and test statistics using the function below:
+Calculate allelic imbalances for all genes, pooling technical replicates. 
+To exclude genes with very low coverage, we use threshold of 10 counts.
 
-```{r}
-diffAI <- PerformBinTestAIAnalysisForTwoConditions(geneCountTab, vect1CondReps = 1:2, vect2CondReps = 3:4, thr=10)
-
-diffAI$Output
+``` r
+aiTable = Reduce(function(x,y){merge(x, y, by="ID")},
+  lapply(1:length(designMatrix$techReps), function(i){
+    CountsToAI(df = geneCountTab, reps = unlist(designMatrix$replicateNums[i]), thr=10)
+  })
+)
+colnames(aiTable) <- c("ID", paste("Gene AI -", designMatrix$experimentNames))
 ```
 
-And have a look at the genes that shown differential AI:
+And visualize AI correlations:
 
-```{r}
+``` r
+gg_AI <- ggplot(na.omit(aiTable), 
+                aes_string(x = as.name(paste("Gene AI -", designMatrix$experimentNames[1])), 
+                           y = as.name(paste("Gene AI -", designMatrix$experimentNames[2])))) +
+           geom_point(size=0.5) +
+           theme_bw() +
+           coord_fixed() 
+gg_AI
+```
+
+
+
+Calculate QCC-corrected confidence intervals (CI) for AI values for all genes. 
+To exclude genes with very low coverage, we use threshold of 10 counts.
+
+``` r
+diffAI <- PerformBinTestAIAnalysisForTwoConditions(geneCountTab, 
+                                                   vect1CondReps = designMatrix$replicateNums[[1]], 
+                                                   vect2CondReps = designMatrix$replicateNums[[2]], 
+                                                   thr=10)
+
+head(diffAI$Output, n = 5) # first rows
+```
+
+List genes that do show differential allelic imbalance between two conditions, based on the QCC-corrected proportional test (95%, MHT corrected). _NA_ mask is applied if the gene didn't pass the threshold.
+
+``` r
 diffAI$Output[!is.na(diffAI$Output$BT_CC) & diffAI$Output$BT_CC == T, ]
 ```
+Columns:
 
-> With precomputed QCCs for each sample, they may be used in function `PerformBinTestAIAnalysisForTwoConditions_knownCC` that skips procedure of fitting QCC and thus works faster.
+**sumCOV_1** and **matCOV_1** : total allelic counts and "maternal" counts (for first allele) for sample 1
+
+**AI_1** : point AI estimate for sample 1 (AI=matCOV/sumCOV)
+
+**BT_CIleft_1** and **BT_CIright_1** : 95% CI boundaries for binomial test (Bonferroni-corrected)
+
+**BT_CIleft_CC_1** and **BT_CIright_CC_1** : 95% CI boundaries for QCC-corrected proportional test 
+
+*...same fields for sample 2...*
+
+**BT_pval** and **BT** : test decision for binomial test
+
+**BT_pval_CC** and **BT_CC** : test decision for QCC-corrected test
+
+
+> Note: With precomputed QCC values for each sample, they may be used in function `PerformBinTestAIAnalysisForTwoConditions_knownCC` that skips procedure of fitting QCC and thus works faster.
 
 Now we may add computed QCC (mean of QCCs for each experiment, in case of >2 replicates) to design matrix:
 
-```{r}
+``` r
 designMatrix <- BuildDesign(experimentNames = experimentNames, techReps = techReps, 
                             corrConst = sapply(diffAI$CC, function(cc){mean(cc)}))
-designMatrix
 ```
 
-The table contains both results of QCC-corrected test and test before correction.
-Now we may compare the number of called genes with differential AI:
 
+Compare number of genes with differential AI before and after QCC correction:
 
 ```{r}
 paste("Before QCC correction:", nrow(diffAI$Output[!is.na(diffAI$Output$BT) & diffAI$Output$BT == T, ]))
-paste("Before QCC correction:", nrow(diffAI$Output[!is.na(diffAI$Output$BT_CC) & diffAI$Output$BT_CC == T, ]))
+paste("After QCC correction:", nrow(diffAI$Output[!is.na(diffAI$Output$BT_CC) & diffAI$Output$BT_CC == T, ]))
 ```
 
-2/3 results appear to be false positives for the uncorrected test. Let us visualise this difference:
+2/3 results in the uncorrected test appear to be false positives. Let us visualise this difference:
 
-```{r}
+``` r
 ggplot(na.omit(diffAI$Output), aes(AI_1, AI_2)) +
   geom_point(aes(fill=(sumCOV_1+sumCOV_2)/2, color=BT_CC, size=BT), shape=21) +
   scale_fill_gradient(low="lightgray", high="black", trans = "log2",
@@ -109,8 +148,11 @@ ggplot(na.omit(diffAI$Output), aes(AI_1, AI_2)) +
                        labels = c(50, 500, 5000)) +
   scale_color_manual(values = c('black', 'red')) +
   theme_bw() +
-  labs(x = "Gene AI - Replicate 1", y = "Gene AI - Replicate 2", 
-       color = "differential \n(QCC corrected test)", size = "differential \n(binomial test)", fill = "Allelic Counts") +
+  labs(x = paste("Gene AI -", designMatrix$experimentNames[1]), 
+       y = paste("Gene AI -", designMatrix$experimentNames[2]), 
+       color = "differential \n(QCC corrected test)", 
+       size = "differential \n(binomial test)", 
+       fill = "Mean Allelic Counts") +
   theme(legend.key = element_blank(), legend.background=element_blank(),
         legend.position="right") +
   coord_fixed()
