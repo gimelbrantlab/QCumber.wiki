@@ -1,110 +1,114 @@
-> The markdown for this use case is available via [this link](https://github.com/gimelbrantlab/QCumber/wiki/markdowns/QCumber_Manual_UseCase1_OneSample.Rmd).
+Prepare the environment...
 
-Before we start, please, install QCumber:
-```{r}
-devtools::install_github("gimelbrantlab/QCumber")
+``` r
+library("QCumber")
+library("tidyverse")
+
+# To install QCumber:
+# devtools::install_github("gimelbrantlab/QCumber")
 ```
 
-Also download tables needed for this worked example:
+...including data files with allelic counts
 
-```{bash}
-wget https://github.com/gimelbrantlab/QCumber/wiki/data/Abl1_5M_processed_gene.v3.1.txt
-wget https://github.com/gimelbrantlab/QCumber/wiki/data/Abl2_5M_processed_gene.v3.1.txt
+``` bash
+for FILE in UNTREATED_processed_gene.v3.1.txt TREATED_processed_gene.v3.1.txt
+do
+  wget -nc https://github.com/gimelbrantlab/QCumber/wiki/data/$FILE
+done
 ```
 
 ***
 
-We start by loading QCumber library:
-
-```{r}
-library("QCumber")
-library("tidyverse")
-```
-
 ## Data
 
-To demonstrate how the pipeline works, we are going to use sampled data from drug treatment experiment.
+For the walk-through, we are using a small example dataset, comparing AI in mouse lymphocytes before and after treatment with DNMT inhibitor [from Gupta et al]. Lymphocytes are from a female mouse with high SNP density, an F1 cross between B6 and Cast strains. We analyze just a few chromosomes. Note that full-scale data would take longer to process, depending on the size.
 
 ### Experiment design
 
-The first step is to create design matrix describing the experiment, it would be convenient to use it.
+We have 2 samples, control cells and cells treated with 10µM 5-aza-dC.
 
-In our example we have 2 samples, control data and treated with 10$\mu$M 5-aza-dC (we call them further untreated and 5-aza-dC treated respectivelly).
+| #       | experiment          | number of repicates |
+|---------|---------------------|---------------------|
+| 1       | Control             | 2                   |
+| 2       | Treated             | 2                   |
+ 
+Design matrix describes the experiment, enabling convenient access to input parameters for _QCumber_ functions.
 
-
-| #       | experiment                    | number of repicates |
-|---------|-------------------------------|---------------------|
-| 1       | DMSO                          | 2                   |
-| 2       | Treatment 5-aza-dC (10$\mu$M) | 2                   |
-
-
-```{r}
-experimentNames <- c("Untreated", "5-aza-dC treated")
+``` r 
+experimentNames <- c("Control", "Treated")
 techReps <- c(2, 2)
 designMatrix <- BuildDesign(experimentNames = experimentNames, techReps = techReps)
-
-designMatrix
 ```
 
 ### Load the data
 
-Use **GetGatkPipelineTabs** function to load the two given allelic counts tables into _geneCountTab_, dataframe with counts for all genes, for all replicates and conditions in the current analysis. 
+Load tables of allelic counts into a dataframe. 
 
-We're going to work with autosomal genes, and in our tables chromosomes are decoded "1","2",...,"X", thus we filter for `1:19` (mice autosomes). 
+``` r 
+# (!) If you've used the cell above to download the example data files, they are in the working directory. Change as needed for your data.  
+D <- getwd()
+CTRL="UNTREATED_processed_gene.v3.1.txt"
+TRTM="TREATED_processed_gene.v3.1.txt"
 
-> If we would have, for example, notation "chr1","chr2",...,"chrX", we should've filter accordingly for the present names, `paste0('chr',1:19)`.
-
-```{r}
-# (!) Insert here the real path to the directory with loaded allelic counts tables: 
-# D <- "/"
-
-inTables <- paste0(D, c("UNTREATED_processed_gene.v3.1.txt", "TREATED_processed_gene.v3.1.txt"))
+inTables <- file.path(D, c(CTRL,TRTM))
 geneCountTab <- GetGatkPipelineTabs(inFiles = inTables, nReps = designMatrix$techReps, contigs = 1:19)
-
-head(geneCountTab, n = 10) # first rows
+# (!) Note that we have filtered for mouse autosomes (contigs = 1:19)
 ```
 
-## Glance over the data
+***
 
-Let's glance over the data first. 
+# One sample analysis
 
-We can calculate mean alellic coverages and allelic imbalances for all genes for all experimental conditions pooling technical replicates. For gene coverage we will use a considerable threshold 10 to skip considering undercovered genes:
+Calculate mean alellic counts and allelic imbalances for all genes, for all technical replicates in Control data. 
+To exclude genes with very low coverage, we use threshold of 10 counts.
 
-```{r}
-aiTable = Reduce(function(x,y){merge(x, y, by="ID")},
-  lapply(1:length(designMatrix$techReps), function(i){
-    CountsToAI(df = geneCountTab, reps = unlist(designMatrix$replicateNums[i]), thr=10)
+``` r
+condition <- which(designMatrix$experimentNames == "Control")
+
+aiTable <- Reduce(function(x,y){merge(x, y, by="ID")},
+  lapply(unlist(designMatrix$replicateNums[condition]), function(i){
+    CountsToAI(df = geneCountTab, reps = i, thr=10)
   })
 )
-colnames(aiTable) <- c("ID", designMatrix$experimentNames)
+colnames(aiTable) <- c("ID", paste("Gene AI - replicate", unlist(designMatrix$replicateNums[condition])))
 
-head(na.omit(aiTable), n = 10) # first rows
+covTable <- MeanCoverage(df = geneCountTab, reps = unlist(designMatrix$replicateNums[condition]), thr=10)
+colnames(covTable) <- c("ID", "Mean Allelic Coverage")
+
+aicovTable <- merge(aiTable, covTable, by="ID")
 ```
 
-Let's visualize AI correlations:
+And visualize AI correlations:
 
-```{r, fig.height=4, fig.width=4}
-gg_AI <- ggplot(na.omit(aiTable), 
-                aes_string(x = as.name(designMatrix$experimentNames[1]), 
-                           y = as.name(designMatrix$experimentNames[2]))) +
+``` r
+gg_AI <- ggplot(na.omit(aicovTable), 
+                aes_string(x = as.name(colnames(aicovTable)[2]), 
+                           y = as.name(colnames(aicovTable)[3]),
+                           col = as.name(colnames(aicovTable)[ncol(aicovTable)]))) +
            geom_point(size=0.5) +
+           scale_color_gradient(low="lightgray", high="black", trans = "log2",
+                                breaks = c(10, 100, 1000),
+                                labels = c(10, 100, 1000)) +
            theme_bw() +
            coord_fixed() 
 gg_AI
 ```
 
-## One sample analysis
 
-Let's calculate AI confidence intervals for each gene in our samples. 
-We will construct 95%-CIs around AIs and get the resulting classification finding the genes demonstrating statistical difference with 50:50.
-
-First, we need to get QCC for the experiments:
+We then calculate AI confidence intervals for each gene in our samples. We construct 95%-CIs around AIs and get the resulting classification finding the genes demonstrating statistical difference with 50:50.
 
 ### QCC calculation
 
-The less exponential base `EPS` (default=1.05) for coverage binning, the greater the threshold for the number `binNObs` (default=40) of genes per bin to be included in fitting analysis, and the more bins involved in the analysis, the more accurate are the expecting results. This defaults are recommended to be changed only in the case when it is not sufficient number and coverage density of genes in the analysis. 
+Compare replicates to calculate QCC.
 
-```{r}
+Two important parameters: 
+`EPS` (default=1.05) defines logarithmic bin size for gene allelic coverage.
+`binNObs` (default=40) - minimum number of genes per coverage bin (bins with fewer genes are ignored).
+Changing these parameters should only be done with clear understanding of potential risks.
+
+> If you want to skip this step, you can use `QCCs = list(1.4, 1.2)` for the example dataset. Note that these values may vary slightly between runs, especially in our toy example with its very low counts.
+
+``` r
 QCCs <- lapply(1:length(designMatrix$techReps), function(i){
    resCC <- ComputeCorrConstantsForAllPairsReps(inDF = geneCountTab,
                                                 vectReps = unlist(designMatrix$replicateNums[i]),
@@ -113,89 +117,137 @@ QCCs <- lapply(1:length(designMatrix$techReps), function(i){
  })
 ```
 
-> You may use `QCCs = list(1.4, 1.2)` if you want to skip previous step.
 
-Now we may add computed QCC (mean of QCCs for each experiment, in case of >2 replicates) to design matrix:
+Now we complete filling the design matrix with adding column of QCCs (mean of QCCs for each experiment, in case of >2 replicates):
 
-```{r}
+``` r
 designMatrix <- BuildDesign(experimentNames = experimentNames, techReps = techReps, 
                             corrConst = sapply(QCCs, function(cc){mean(cc)}))
-designMatrix
 ```
+
 
 ### CI(AI) calculation
 
-We define a gene as demonstrating allelic imbalance if the null hypothesis of being 50:50 was rejected using QCC-corrected binomial test.
+We test null hypothesis of AI=0.5 for all genes. If it is rejected by QCC-corrected test, we classify the gene as showing imbalance.
 
-Having precomputed QCC for each of the experiments, we may calculate tables with AI confidence intervals (95%, corrected on multiple testing) and test statistics using the function below:
+AI confidence intervals are calculated for p=0.05, with Bonferroni correction for multiple hypothesis testing
 
-```{r}
+``` r
 AICI_tables <- lapply(1:length(designMatrix$techReps), function(i){
   PerformBinTestAIAnalysisForConditionNPoint_knownCC(inDF = geneCountTab, vectReps = designMatrix$replicateNums[i], 
                                                      vectRepsCombsCC = designMatrix$corrConst[i], thr = 10)
 })
-head(AICI_tables[[1]], n = 10)
-head(AICI_tables[[2]], n = 10)
+
+head(AICI_tables[[1]], n = 5) # first rows
 ```
 
-> Alternativelly, we may perform both steps (QCC calculation and CI(AI) table creation) using function `PerformBinTestAIAnalysisForConditionNPoint`.
+Columns:
 
-The table contains both results of QCC-corrected test and test before correction.
-Now we may compare test results before and after QCC correction. First let's compare number of genes considered signifficantly different from 50:50 according to uncorrected and QCC-corrected tests.
+**sumCOV**, **matCOV** : total allelic counts and "maternal" counts (for first allele)
 
-For untreated data:
+**AI** : point AI estimate (AI=matCOV/sumCOV)
 
-```{r}
-paste("Before QCC correction:", nrow(AICI_tables[[1]][!is.na(AICI_tables[[1]]$BT) & AICI_tables[[1]]$BT == T, ]))
-paste("Before QCC correction:", nrow(AICI_tables[[1]][!is.na(AICI_tables[[1]]$BT_CC) & AICI_tables[[1]]$BT_CC == T, ]))
-```
+**BT_CIleft**, **BT_CIright** : 95% CI boundaries for binomial test (Bonferroni-corrected)
 
-For 5aza-dC treated data:
+**BT_CIleft_CC**, **BT_CIright_CC** : 95% CI boundaries for QCC-corrected proportional test 
 
-```{r}
-paste("Before QCC correction:", nrow(AICI_tables[[2]][!is.na(AICI_tables[[2]]$BT) & AICI_tables[[2]]$BT == T, ]))
-paste("Before QCC correction:", nrow(AICI_tables[[2]][!is.na(AICI_tables[[2]]$BT_CC) & AICI_tables[[2]]$BT_CC == T, ]))
-```
+**BT_pval** and **BT** : test decision for binomial test
 
-Then let's make a clear visualisation:
+**BT_pval_CC** and **BT_CC** : test decision for QCC-corrected test
 
-```{r}
+
+_NA_ mask is applied if the gene didn't pass the threshold and thus measurements are not trusted.
+
+Compare the numbers of genes with significant AI (i.e., rejected null hypothesis of AI=0.5) according to two tests.
+
+``` r 
+before <- nrow(AICI_tables[[1]][!is.na(AICI_tables[[1]]$BT) & AICI_tables[[1]]$BT == T, ])
+after  <- nrow(AICI_tables[[1]][!is.na(AICI_tables[[1]]$BT_CC) & AICI_tables[[1]]$BT_CC == T, ])
+
 gg_test <- lapply(1:length(designMatrix$experimentNames), function(i){
   cowplot::plot_grid(
     ggplot(na.omit(AICI_tables[[i]]), aes(sumCOV, AI, col=BT, alpha=BT)) +
-      geom_point(size=0.5) +
-      scale_color_manual(values=c("grey","red")) +
+      geom_point(size=1) +
+      scale_color_manual(values=c("black","red")) +
       scale_alpha_manual(values=c(0.1, 1)) +
       theme_bw() +
       scale_x_log10() +
       xlab("Total allelic count") + 
-      ggtitle("Before correction", subtitle = "biased genes") +
+      ggtitle("Binomial test (assumes QCC=1)", 
+              subtitle = paste(before, "biased genes")) +
       theme(legend.position = "none", 
             plot.title = element_text(hjust = 0.5), 
             plot.subtitle = element_text(hjust = 0.5, colour = 'red')),
     ggplot(na.omit(AICI_tables[[i]]), aes(sumCOV, AI, col=BT_CC, alpha=BT)) +
-      geom_point(size=0.5) +
-      scale_color_manual(values=c("grey","red")) +
+      geom_point(size=1) +
+      scale_color_manual(values=c("black","red")) +
       scale_alpha_manual(values=c(0.1, 1)) +
       theme_bw() +
       scale_x_log10() +
       xlab("Total allelic count") + 
-      ggtitle(paste0("QCC (", round(designMatrix$corrConst[i],2),") corrected test"), subtitle = "biased genes") +
+      ggtitle(paste0("Corrected test (QCC=",round(as.numeric(QCCs[1]),2),")"), 
+              subtitle = paste(after, "biased genes")) +
       theme(legend.position = "none", 
             plot.title = element_text(hjust = 0.5), 
             plot.subtitle = element_text(hjust = 0.5, colour = 'red'))
   )
 })
-```
 
-For greater QCC the difference between results of uncorrected and QCC-corrected test becomes more visible. For untreated data:
-
-```{r}
 gg_test[[1]]
 ```
 
-For 5aza-dC treated data:
+***
 
-```{r}
-gg_test[[2]]
+### Experimental sandbox:
+
+You can experiment here to see how QCC value affects the results. 
+QCC-corrected CI is equivalent to CI estimated from (Bonferroni-corrected) beta-binomial test the number of sequencing reads divided by QCC squared.
+QCC=1 means no overdispersion. We have observed QCC=~3 in actual RNA-seq experiments.
+
+
+``` r
+QCCs_sim <- list(2.5, 2.2)  # set your tested QCCs values here
+
+designMatrix_sim <- BuildDesign(experimentNames = experimentNames, techReps = techReps, 
+                                corrConst = sapply(QCCs_sim, function(cc){mean(cc)}))
+
+AICI_tables_sim <- lapply(1:length(designMatrix_sim$techReps), function(i){
+  PerformBinTestAIAnalysisForConditionNPoint_knownCC(inDF = geneCountTab, vectReps = designMatrix_sim$replicateNums[i], 
+                                                     vectRepsCombsCC = designMatrix_sim$corrConst[i], thr = 10)
+})
+
+before_sim <- nrow(AICI_tables_sim[[1]][!is.na(AICI_tables_sim[[1]]$BT) & AICI_tables_sim[[1]]$BT == T, ])
+after_sim  <- nrow(AICI_tables_sim[[1]][!is.na(AICI_tables_sim[[1]]$BT_CC) & AICI_tables_sim[[1]]$BT_CC == T, ])
+
+gg_test_sim <- lapply(1:length(designMatrix_sim$experimentNames), function(i){
+  cowplot::plot_grid(
+    ggplot(na.omit(AICI_tables_sim[[i]]), aes(sumCOV, AI, col=BT, alpha=BT)) +
+      geom_point(size=1) +
+      scale_color_manual(values=c("black","red")) +
+      scale_alpha_manual(values=c(0.1, 1)) +
+      theme_bw() +
+      scale_x_log10() +
+      xlab("Total allelic count") + 
+      ggtitle("Binomial test (assumes QCC=1)", 
+              subtitle = paste(before_sim, "biased genes")) +
+      theme(legend.position = "none", 
+            plot.title = element_text(hjust = 0.5), 
+            plot.subtitle = element_text(hjust = 0.5, colour = 'red')),
+    ggplot(na.omit(AICI_tables_sim[[i]]), aes(sumCOV, AI, col=BT_CC, alpha=BT)) +
+      geom_point(size=1) +
+      scale_color_manual(values=c("black","red")) +
+      scale_alpha_manual(values=c(0.1, 1)) +
+      theme_bw() +
+      scale_x_log10() +
+      xlab("Total allelic count") + 
+      ggtitle(paste0("Corrected test (QCC=", round(as.numeric(QCCs_sim[1]),2),")"), 
+              subtitle = paste(after_sim, "biased genes")) +
+      theme(legend.position = "none", 
+            plot.title = element_text(hjust = 0.5), 
+            plot.subtitle = element_text(hjust = 0.5, colour = 'red'))
+  )
+})
+
+gg_test_sim[[1]]
 ```
+
