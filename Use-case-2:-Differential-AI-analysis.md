@@ -12,18 +12,19 @@ library("tidyverse")
 
 ...including data files with allelic counts
 
-``` bash 
-for FILE in UNTREATED_processed_gene.v3.1.txt TREATED_processed_gene.v3.1.txt
-do
-  wget -nc https://github.com/gimelbrantlab/QCumber/wiki/data/$FILE
-done
+``` bash
+wget -nc https://github.com/gimelbrantlab/QCumber/wiki/data/UNTREATED_processed_gene.v3.1.txt
+wget -nc https://github.com/gimelbrantlab/QCumber/wiki/data/TREATED_processed_gene.v3.1.txt
+# in a case of any error, please download directly, following the link  
 ```
 
 ***
 
 ## Data
 
-For the walk-through, we are using a small example dataset, comparing AI in mouse lymphocytes before and after treatment with DNMT inhibitor [from Gupta et al]. Lymphocytes are from a female mouse with high SNP density, an F1 cross between B6 and Cast strains. We analyze just a few chromosomes. Note that full-scale data would take longer to process, depending on the size.
+For the walk-through, we are using a small example dataset, comparing AI in mouse lymphocytes before and after treatment with DNMT inhibitor [from Gupta et al]. Lymphocytes are from a female mouse with high SNP density, an F1 cross between B6 and Cast strains. 
+
+Note that full-scale data may take substantial time to process, growing with gene coverage depth. To reduce processing time for the walk-through, we created a toy dataset: we randomly sampled 5M reads from each technical replicate, and then selected a subset of chromosomes (1-5,10,15,X). Note that this decreases the number of genes remaining in the analysis (after chromosome filtering and coverage thresholds) and sensitivity of the results (due to low gene coverage). For the full analysis, see [Gupta et al].
 
 ### Experiment design
 
@@ -37,7 +38,7 @@ We have 2 samples, control cells and cells treated with 10µM 5-aza-dC.
 Design matrix describes the experiment, enabling convenient access to input parameters for _QCumber_ functions.
 
 ``` r
-experimentNames <- c("Control", "Treated")
+experimentNames <- c("Control (sampled subset)", "Treated (sampled subset)")
 techReps <- c(2, 2)
 designMatrix <- BuildDesign(experimentNames = experimentNames, techReps = techReps)
 ```
@@ -57,7 +58,6 @@ geneCountTab <- GetGatkPipelineTabs(inFiles = inTables, nReps = designMatrix$tec
 # (!) Note that we have filtered for mouse autosomes (contigs = 1:19)
 ```
 
-***
 
 # Differential AI analysis
 
@@ -101,6 +101,8 @@ head(diffAI$Output, n = 5) # first rows
 
 List genes that do show differential allelic imbalance between two conditions, based on the QCC-corrected proportional test (95%, MHT corrected). _NA_ mask is applied if the gene didn't pass the threshold.
 
+> Note that QCC values and the resulting set of genes may vary slightly between runs, especially in our toy example with its very low counts.
+
 ``` r
 diffAI$Output[!is.na(diffAI$Output$BT_CC) & diffAI$Output$BT_CC == T, ]
 ```
@@ -133,7 +135,7 @@ designMatrix <- BuildDesign(experimentNames = experimentNames, techReps = techRe
 
 Compare number of genes with differential AI before and after QCC correction:
 
-```{r}
+``` r
 paste("Before QCC correction:", nrow(diffAI$Output[!is.na(diffAI$Output$BT) & diffAI$Output$BT == T, ]))
 paste("After QCC correction:", nrow(diffAI$Output[!is.na(diffAI$Output$BT_CC) & diffAI$Output$BT_CC == T, ]))
 ```
@@ -146,12 +148,12 @@ ggplot(na.omit(diffAI$Output), aes(AI_1, AI_2)) +
   scale_fill_gradient(low="lightgray", high="black", trans = "log2",
                        breaks = c(50, 500, 5000),
                        labels = c(50, 500, 5000)) +
-  scale_color_manual(values = c('black', 'red')) +
+  scale_color_manual(values = c('white', 'red')) +
   theme_bw() +
   labs(x = paste("Gene AI -", designMatrix$experimentNames[1]), 
        y = paste("Gene AI -", designMatrix$experimentNames[2]), 
-       color = "differential \n(QCC corrected test)", 
-       size = "differential \n(binomial test)", 
+       color = "diff. AI \n(QCC corrected test)", 
+       size = "diff. AI \n(binomial test)", 
        fill = "Mean Allelic Counts") +
   theme(legend.key = element_blank(), legend.background=element_blank(),
         legend.position="right") +
