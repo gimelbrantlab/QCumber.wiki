@@ -12,7 +12,7 @@ library("tidyverse")
 
 ...including data files with allelic counts
 
-```{bash}
+``` bash
 wget -nc https://github.com/gimelbrantlab/QCumber/wiki/data/UNTREATED_processed_gene.v3.1.txt
 # in a case of any error, please download directly, following the link  
 ```
