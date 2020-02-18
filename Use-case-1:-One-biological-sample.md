@@ -35,7 +35,7 @@ We analyse here control cells sample.
  
 Design matrix describes the experiment, enabling convenient access to input parameters for _QCumber_ functions.
 
-```{r}
+``` r
 experimentNames <- c("Control (sampled subset)")
 techReps <- c(2)
 designMatrix <- BuildDesign(experimentNames = experimentNames, techReps = techReps)
@@ -45,7 +45,7 @@ designMatrix <- BuildDesign(experimentNames = experimentNames, techReps = techRe
 
 Load table of allelic counts into a dataframe. 
 
-```{r}
+``` r
 # (!) If you've used the cell above to download the example data files, they are in the working directory. Change as needed for your data.  
 D <- getwd()
 CTRL <- "UNTREATED_processed_gene.v3.1.txt"
@@ -60,7 +60,7 @@ geneCountTab <- GetGatkPipelineTabs(inFiles = inTables, nReps = designMatrix$tec
 Calculate mean alellic counts and allelic imbalances for all genes, for all technical replicates in Control data. 
 To exclude genes with very low coverage, we use threshold of 10 counts.
 
-```{r}
+``` r
 condition <- which(designMatrix$experimentNames == "Control (sampled subset)")
 
 aiTable <- Reduce(function(x,y){merge(x, y, by="ID")},
