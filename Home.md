@@ -12,7 +12,7 @@ For quick start, see walk-throughs:
 For detailed information see [Documentation](https://github.com/gimelbrantlab/QCumber/wiki/Documentation). For context help in R session, you can use `?function` notation. 
 
 Detailed description of statistical analysis implemented in **QCumber** can be found in: 
-Mendelevich A.\*, Vinogradova S.\*, Gupta S., Mironov A., Sunyaev S., Gimelbrant A.  _"Unexpected variability of allelic imbalance estimates from RNA sequencing"_. bioRxiv link
+Mendelevich A.\*, Vinogradova S.\*, Gupta S., Mironov A., Sunyaev S., Gimelbrant A.  _"Unexpected variability of allelic imbalance estimates from RNA sequencing"_. [bioRxiv link](https://www.biorxiv.org/content/10.1101/2020.02.18.948323v1)
 
 ![pic](https://github.com/gimelbrantlab/QCumber/wiki/img/ASEReadsCounterstar_QCumber_flowchart.svg)
 
