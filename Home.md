@@ -11,7 +11,7 @@ For quick start, see walk-throughs:
 
 For detailed information see [documentation](https://github.com/gimelbrantlab/QCumber/wiki/documentation/QCumber_documentation.pdf). For context help in R session, you can use `?function` notation. 
 
-For software dependencies see [software dependencies](https://github.com/gimelbrantlab/QCumber/wiki/Software-dependencies) page.
+For [software dependencies](https://github.com/gimelbrantlab/QCumber/wiki/Software-dependencies) see the corresponding wiki page.
 
 Detailed description of statistical analysis implemented in **QCumber** can be found in: 
 Mendelevich A.\*, Vinogradova S.\*, Gupta S., Mironov A., Sunyaev S., Gimelbrant A.  _"Unexpected variability of allelic imbalance estimates from RNA sequencing"_. [bioRxiv link](https://www.biorxiv.org/content/10.1101/2020.02.18.948323v1)
