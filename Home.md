@@ -1,5 +1,7 @@
 ## Overview
 
+**Obsolete (replaced with renamed version [Qllelic](https://github.com/gimelbrantlab/Qllelic), due to naming conflict with already existing QCumber software)**
+
 **QCumber** is a set of R tools for quantification of allelic imbalance and differential allele-specific expression. For each sample, **QCumber** compares data from two or more technical replicate RNA-seq libraries to calculate Quality Correction Constant (QCC) and then uses it to correct for allelic imbalance overdispersion.
 **QCumber** analysis starts with a table of allelic counts per gene, calculated from RNA-seq data using any analysis pipeline such as **[ASEReadCounter*](https://github.com/gimelbrantlab/ASEReadCounter_star)**.
 
